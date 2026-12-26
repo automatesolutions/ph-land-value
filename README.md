@@ -1,0 +1,135 @@
+# ph-land-value
+
+ph-land-value is a deterministic Philippine land valuation engine and FastAPI service. It prices a lot from official BIR zonal values and published BSP, PSA, and World Bank indices. The math is fixed. There is no LLM guesswork, no web scraping, and no paid API.
+
+The MIT core runs offline on a laptop. The Pro tier adds nationwide index builds, macro sync, PDF certificates, and closed-sales calibration.
+
+## How we calculate
+
+1. **BIR floor.** We look up the BIR zonal value for the street, barangay, BIR zone, or municipality, and for the land class. That peso-per-sqm figure is the legal floor. The estimate never goes below it.
+2. **Time catch-up.** Department Orders age. We grow the zonal value from 1 July of the DO year to the valuation date with 60% BSP RPPI, 30% PSA CPI, and 10% PSA construction-materials prices.
+3. **Economic momentum.** We apply a small regional and national growth adjustment: 70% GRDP, 30% GDP, against a 5% trend.
+4. **Zonal-to-market gap.** BIR values are tax floors. A published gap range turns them into a market band: `p10`, `p50`, and `p90`.
+5. **Fallback.** If the BIR lookup misses, we use the 84-city table, drop MAD outliers, and decay the price after 4 km toward a rural floor over 18 km.
+6. **Confidence.** Every result carries a 0 to 100 score from DO age, match tier, and distance.
+
+## Exact math
+
+When a BIR match exists:
+
+```
+t0     = 1 July of the Department Order year
+M_time = exp(0.60*ln(G_rppi) + 0.30*ln(G_cpi) + 0.10*ln(G_cmpi))
+M_econ = clamp(1 + 2*(0.70*g_region + 0.30*g_nation - 5)/100, 0.90, 1.25)
+M_gap  = geometric middle of [1.35, 1.90] for commercial land in a city
+         or [1.20, 1.55] otherwise
+M_site = caller value in [0.75, 1.30], else 1.00
+
+p50 = max(Z_BIR, round_10(Z_BIR * M_time * M_econ * M_gap_mid * M_site))
+p10 = max(Z_BIR, round_10(Z_BIR * M_time * M_econ * M_gap_low * M_site))
+p90 = max(Z_BIR, round_10(Z_BIR * M_time * M_econ * M_gap_high * M_site))
+```
+
+`G_*` compounds the published year-on-year rates month by month. A month key beats a quarter key, and a quarter key beats a year key.
+
+When the BIR lookup misses:
+
+```
+1. Take the five nearest fallback cities.
+2. Drop any log price more than 3 scaled MADs from the median. Always keep the closest city.
+3. Average the rest in log space, weighted by 1 / (distance_km + 3)^2.
+4. keep = max(0.10, exp(-max(0, d0 - 4) / 18))
+5. Blend toward the rural floor (PHP 300 to 2,500) or the town-center floor (PHP 1,500 to 6,000).
+```
+
+Confidence starts at 100 and subtracts:
+
+| Factor | Deduction |
+|---|---|
+| DO age | 5 per year, cap 45. Unreadable year takes 45. |
+| Match tier | street 0, barangay 5, zone 10, municipality 20, fallback 25 |
+| Class fallback | +5, tier total cap 25 |
+| Distance | BIR: 0.5 per km past 8 km, cap 15. Fallback: 1 per km, cap 30. No coordinates: full cap. |
+
+## Quickstart
+
+```bash
+python -m venv .venv
+.venv\Scripts\python -m pip install -e ".[dev]"
+.venv\Scripts\python -m pytest
+.venv\Scripts\python examples\cabadbaran_demo.py
+.venv\Scripts\python -m uvicorn core.api:app --port 8080
+```
+
+On macOS or Linux, use `.venv/bin/python`.
+
+Estimate a lot:
+
+```bash
+curl -X POST http://127.0.0.1:8080/v1/estimate ^
+  -H "Content-Type: application/json" ^
+  -d "{\"municipality\":\"Cabadbaran\",\"barangay\":\"Poblacion 3\",\"street\":\"A. Curato Street\",\"land_class\":\"CR\",\"lat\":9.1236,\"lon\":125.5345}"
+```
+
+Look up a zonal value:
+
+```bash
+curl "http://127.0.0.1:8080/v1/zonal/lookup?municipality=Cabadbaran&barangay=Poblacion%203&land_class=residential"
+```
+
+The demo and tests build a temporary SQLite index from `tests/fixtures/sample_rdo103_agusan_del_norte.csv`. That file is a frozen 31-row fixture, not production data.
+
+Build the nationwide index (Pro ingest, needs `pyarrow` once):
+
+```bash
+.venv\Scripts\python -m pip install -e ".[ingest]"
+.venv\Scripts\python -m pro.bir_sync
+```
+
+The generated `data/bir_zonal.sqlite` stays out of git. Production reads it with the standard library. `pyarrow` is not a runtime dependency.
+
+Validate a deploy:
+
+```bash
+.venv\Scripts\python scripts\validate_deploy.py
+```
+
+## Data
+
+| File | Role |
+|---|---|
+| BIR zonal values | CC0-1.0 extract of BIR Department Order schedules, 1,603 cities and municipalities. Source: [BetterGov PH / BIR](https://huggingface.co/datasets/bettergovph/bir-zonal-values). Check [bir.gov.ph/zonal-values](https://www.bir.gov.ph/zonal-values) before any tax filing. |
+| `data/macro_indices.sample.json` | Sample BSP RPPI, PSA CPI/CMWPI, PSA GRDP, and GDP growth, with publication dates. |
+| `data/reference_prices_fallback.csv` | 84-city PHP/sqm fallback. Used only when the BIR lookup misses or the index is absent. These are not zonal values. |
+
+Works of the Philippine government carry no copyright under RA 8293 section 176. That section asks for agency approval before commercial exploitation of the government work itself. This repository's core code is MIT. The Pro software is commercial. See `LICENSE` and `COMMERCIAL-LICENSE.md`.
+
+## Free vs Pro
+
+| Capability | Free MIT core | Commercial Pro |
+|---|---|---|
+| Deterministic BIR + macro formula | Yes | Yes |
+| FastAPI `/v1/estimate`, `/v1/zonal/lookup`, `/v1/health` | Yes | Yes |
+| SQLite / JSON BIR lookup, null-barangay and city-name safeguards | Yes | Yes |
+| 84-city MAD + 4 km / 18 km fallback | Yes | Yes |
+| 0 to 100 confidence score | Yes | Yes |
+| Nationwide 1,603-municipality Parquet to SQLite builder and diff tracker | No | `pro/bir_sync.py` |
+| Scheduled BSP / PSA / World Bank fetchers | No | `pro/macro_sync.py` |
+| White-label PDF valuation certificate | No | `pro/pdf_report.py` |
+| Ridge / Huber closed-sales calibration | No | `pro/regression_trainer.py` |
+
+## Endpoints
+
+| Method | Path | What it does |
+|---|---|---|
+| POST | `/v1/estimate` | Returns `p10`, `p50`, `p90`, BIR floor, match tier, multipliers, and confidence |
+| GET | `/v1/zonal/lookup` | Returns the matched BIR zonal value and Department Order |
+| GET | `/v1/health` | Reports index, macro file, and fallback-table status |
+
+A missing or corrupt BIR index never returns HTTP 500. The service falls back to the 84-city table and lowers the confidence score.
+
+## Limits
+
+This is an auditable estimate. It is not a licensed appraisal, a BIR ruling, or a tax assessment. Zonal values are a legal floor, not a sale price. For any filing, read the current Department Order.
+
+Contributions to the MIT core are welcome.

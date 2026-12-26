@@ -1,0 +1,124 @@
+"""Pre-deploy schema check and smoke-test validator.
+
+    python scripts/validate_deploy.py
+
+Uses the production SQLite index when it exists. Otherwise it builds a
+temporary index from the frozen test fixture so CI can run without pyarrow.
+"""
+
+from __future__ import annotations
+
+import ast
+import sys
+import tempfile
+from datetime import date
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT))
+
+from core.bir_adapter import DEFAULT_SQLITE, build_sqlite_from_csv, use_bir_index  # noqa: E402
+from core.pricing import LOCALITIES, estimate, load_macro  # noqa: E402
+from core.schemas import EstimateRequest, EstimateResponse, HealthResponse, ZonalLookupResponse  # noqa: E402
+
+FIXTURE = ROOT / "tests" / "fixtures" / "sample_rdo103_agusan_del_norte.csv"
+TODAY = date(2026, 12, 27)
+CABADBARAN = (9.1236, 125.5345)
+
+
+def _index_path() -> Path:
+    if DEFAULT_SQLITE.is_file():
+        return DEFAULT_SQLITE
+    tmp = Path(tempfile.mkdtemp(prefix="phlv_")) / "fixture.sqlite"
+    build_sqlite_from_csv(FIXTURE, tmp, {"source": str(FIXTURE), "rdos": "103"})
+    return tmp
+
+
+def check_schemas():
+    EstimateRequest(municipality="Cabadbaran", land_class="RR")
+    HealthResponse(
+        status="ok",
+        version="1.0.0",
+        bir_index=True,
+        bir_rows=1,
+        macro_loaded=True,
+        fallback_cities=84,
+    )
+    ZonalLookupResponse(found=False)
+
+
+def check_data():
+    assert len(LOCALITIES) == 84, f"fallback table has {len(LOCALITIES)} cities, expected 84"
+    assert load_macro() is not None, "macro index sample is missing or malformed"
+    rows = list(FIXTURE.read_text(encoding="utf-8").splitlines())
+    assert 21 <= len(rows) <= 51, "fixture must stay between 20 and 50 data rows"
+    index = use_bir_index(_index_path())
+    assert index.available, "BIR index is missing or unreadable"
+    assert index.row_count > 0
+
+
+def check_lookup_and_floor():
+    use_bir_index(_index_path())
+    hit = estimate(
+        municipality="City of Cabadbaran",
+        barangay="Poblacion 3",
+        street="A. Curato Street",
+        land_class="CR",
+        lat=CABADBARAN[0],
+        lon=CABADBARAN[1],
+        as_of=TODAY,
+    )
+    EstimateResponse.model_validate(hit)
+    assert hit["bir_match_tier"] == "street"
+    assert hit["p10"] >= hit["bir_zonal_floor"]
+    assert hit["p10"] <= hit["p50"] <= hit["p90"]
+
+
+def check_api():
+    from fastapi.testclient import TestClient
+
+    from core.api import app
+
+    use_bir_index(_index_path())
+    client = TestClient(app)
+    health = client.get("/v1/health")
+    assert health.status_code == 200
+    HealthResponse.model_validate(health.json())
+    lookup = client.get("/v1/zonal/lookup", params={"municipality": "Cabadbaran", "barangay": "Poblacion 2"})
+    assert lookup.status_code == 200
+    estimate_res = client.post(
+        "/v1/estimate",
+        json={"municipality": "Cabadbaran", "barangay": "Poblacion 2", "lat": CABADBARAN[0], "lon": CABADBARAN[1]},
+    )
+    assert estimate_res.status_code == 200
+    EstimateResponse.model_validate(estimate_res.json())
+
+
+def check_core_is_offline():
+    banned = {"pyarrow", "pandas", "duckdb", "httpx", "requests", "aiohttp"}
+    for name in ("pricing.py", "bir_adapter.py", "confidence.py", "schemas.py", "api.py"):
+        tree = ast.parse((ROOT / "core" / name).read_text(encoding="utf-8"))
+        for node in ast.walk(tree):
+            mods = [a.name for a in node.names] if isinstance(node, ast.Import) else [node.module or ""] if isinstance(node, ast.ImportFrom) else []
+            for mod in mods:
+                assert mod.split(".")[0] not in banned, f"core/{name} imports {mod}"
+
+
+CHECKS = [check_schemas, check_data, check_lookup_and_floor, check_api, check_core_is_offline]
+
+
+def main() -> int:
+    failed = 0
+    for check in CHECKS:
+        try:
+            check()
+            print(f"PASS  {check.__name__}")
+        except Exception as exc:
+            failed += 1
+            print(f"FAIL  {check.__name__}: {type(exc).__name__}: {exc}")
+    print(f"\n{len(CHECKS) - failed}/{len(CHECKS)} deploy checks passed")
+    return 1 if failed else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

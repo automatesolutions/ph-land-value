@@ -8,8 +8,12 @@ __pycache__/
 dist/
 build/
 .env
+Microsoft/
+pip/
 data/bir_zonal.sqlite
 data/bir_zonal.json
 data/bir_diff.json
 data/*.parquet
+data/rppi.xls
 data/macro_indices.json
+*.pdf

@@ -1,0 +1,101 @@
+"""Macro-indexed formula, MAD rejection, and 4 km / 18 km decay."""
+
+from __future__ import annotations
+
+import math
+from datetime import date
+
+import pytest
+
+from core.pricing import (
+    GAP_RANGES,
+    compound,
+    distance_keep,
+    estimate,
+    mad_keep_mask,
+    macro_multipliers,
+)
+
+TODAY = date(2026, 12, 27)
+CABADBARAN = (9.1236, 125.5345)
+BUTUAN = (8.9475, 125.5406)
+
+
+def test_compound_uses_most_precise_period():
+    series = {"2024": 10.0, "2025-Q1": 0.0, "2025-Q2": 0.0, "2025-Q3": 0.0, "2025-Q4": 0.0}
+    assert compound(series, date(2025, 1, 1), date(2026, 1, 1)) == pytest.approx(1.0)
+    assert compound(series, date(2024, 1, 1), date(2025, 1, 1)) == pytest.approx(1.10)
+    assert compound(series, date(2026, 1, 1), date(2025, 1, 1)) == 1.0
+
+
+def test_m_econ_is_clamped():
+    _, m_econ = macro_multipliers("Caraga", 2022, TODAY)
+    assert 0.90 <= m_econ <= 1.25
+
+
+def test_bir_formula_holds_legal_floor():
+    result = estimate(
+        municipality="Cabadbaran",
+        barangay="Poblacion 3",
+        land_class="residential",
+        lat=CABADBARAN[0],
+        lon=CABADBARAN[1],
+        as_of=TODAY,
+        site_multiplier=0.75,
+    )
+    z = result["bir_zonal_floor"]
+    m = result["multipliers"]
+    assert result["method"] == "bir-zonal-macro-v1"
+    assert z and z > 0
+    expected = z * m["m_time"] * m["m_econ"] * m["m_gap"] * m["m_site"]
+    assert result["p50"] == pytest.approx(expected, abs=10)
+    assert result["p10"] >= z
+    assert result["p50"] >= z
+    assert result["p10"] <= result["p50"] <= result["p90"]
+    assert m["m_gap_range"] == list(GAP_RANGES["provincial"])
+
+
+def test_urban_commercial_gap():
+    result = estimate(
+        municipality="Butuan City",
+        barangay="Agao",
+        land_class="commercial",
+        lat=BUTUAN[0],
+        lon=BUTUAN[1],
+        as_of=TODAY,
+    )
+    assert result["multipliers"]["m_gap_kind"] == "urban_commercial"
+    lo, hi = GAP_RANGES["urban_commercial"]
+    assert result["multipliers"]["m_gap"] == pytest.approx(math.sqrt(lo * hi), abs=1e-3)
+
+
+def test_mad_rejects_outlier_but_keeps_closest():
+    values = [5000.0, 5200.0, 4800.0, 5100.0, 400000.0]
+    keep = mad_keep_mask(values)
+    assert keep[0] is True
+    assert keep[-1] is False
+    values[0] = 400000.0
+    values[-1] = 5000.0
+    keep = mad_keep_mask(values)
+    assert keep[0] is True
+
+
+def test_distance_decay_starts_after_4km():
+    assert distance_keep(0) == 1.0
+    assert distance_keep(4) == 1.0
+    assert distance_keep(22) == pytest.approx(math.exp(-18 / 18), abs=1e-9)
+    assert 0.1 <= distance_keep(80) < distance_keep(22)
+
+
+def test_fallback_when_bir_misses():
+    result = estimate(
+        municipality="Makati",
+        lat=14.5547,
+        lon=121.0244,
+        as_of=TODAY,
+    )
+    assert result["bir_match_tier"] == "static_fallback"
+    assert result["bir_zonal_floor"] is None
+    assert result["p10"] <= result["p50"] <= result["p90"]
+    assert result["p50"] > 0
+    assert result["comps"]
