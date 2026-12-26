@@ -87,6 +87,33 @@ def test_distance_decay_starts_after_4km():
     assert 0.1 <= distance_keep(80) < distance_keep(22)
 
 
+def test_unknown_do_year_skips_time_catch_up(tmp_path, fixture_db):
+    from core.bir_adapter import build_sqlite_from_csv, use_bir_index
+
+    csv_path = tmp_path / "unknown_year.csv"
+    csv_path.write_text(
+        "municipality,barangay,classification,land_group,value_php_per_sqm,department_order,is_city\n"
+        "Bacolod,Barangay 7,CR,commercial,1000,DO unknown,1\n",
+        encoding="utf-8",
+    )
+    db = tmp_path / "unknown.sqlite"
+    build_sqlite_from_csv(csv_path, db, {"source": str(csv_path)})
+    use_bir_index(db)
+    result = estimate(
+        municipality="Bacolod",
+        barangay="Barangay 7",
+        land_class="CR",
+        lat=BACOLOD[0],
+        lon=BACOLOD[1],
+        as_of=TODAY,
+    )
+    assert result["bir_zonal_floor"] == 1000.0
+    assert result["bir_do_year"] is None
+    assert result["multipliers"]["m_time"] == 1.0
+    assert result["p50"] < 2000
+    use_bir_index(fixture_db)
+
+
 def test_fallback_when_bir_misses():
     result = estimate(
         municipality="Makati",

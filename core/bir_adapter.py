@@ -80,7 +80,7 @@ def land_group_for(land_class: str | None) -> tuple[str | None, str]:
         return code, "residential"
     if code.startswith("CR"):
         return code, "commercial"
-    if code == "I" or code.startswith("I"):
+    if re.fullmatch(r"I\d*", code):
         return code, "industrial"
     if re.fullmatch(r"A[\d/A]*", code):
         return code, "agricultural"

@@ -344,7 +344,11 @@ def estimate(
 
     z = float(zonal["value"])
     region = region_name(zonal.get("region"), lat, lon)
-    m_time, m_econ = macro_multipliers(region, int(zonal["do_year"]), today)
+    year_known = bool(zonal.get("do_year_parsed") and zonal.get("do_year"))
+    m_time, m_econ = macro_multipliers(region, int(zonal["do_year"] or today.year), today)
+    if not year_known:
+        m_time = 1.0
+        notes.append("Department Order year is unknown. Time catch-up is skipped.")
     urban = bool(zonal["is_city"]) or (d0 is not None and d0 <= 8)
     gap_kind = "urban_commercial" if zonal["land_group"] == "commercial" and urban else "provincial"
     gap_lo, gap_hi = GAP_RANGES[gap_kind]
@@ -368,7 +372,7 @@ def estimate(
         "total_php": None if area_sqm is None else round(p50 * area_sqm, 2),
         "bir_zonal_floor": z,
         "bir_do_ref": zonal["do_ref"],
-        "bir_do_year": zonal["do_year"],
+        "bir_do_year": zonal["do_year"] if year_known else None,
         "bir_match_tier": zonal["tier"],
         "bir_match": {
             "municipality": zonal["municipality"],

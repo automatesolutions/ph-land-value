@@ -68,3 +68,19 @@ def test_lookup_miss_is_not_an_error():
     response = client.get("/v1/zonal/lookup", params={"municipality": "Atlantis"})
     assert response.status_code == 200
     assert response.json()["found"] is False
+
+
+def test_estimate_hides_internal_exception_text(monkeypatch):
+    from core.pricing import estimate as real_estimate
+
+    def boom(**kwargs):
+        if kwargs.get("municipality"):
+            raise RuntimeError("secret boom")
+        return real_estimate(**kwargs)
+
+    monkeypatch.setattr("core.api.estimate", boom)
+    response = client.post("/v1/estimate", json={"municipality": "Bacolod", **BACOLOD})
+    assert response.status_code == 200
+    notes = " ".join(response.json()["notes"])
+    assert "secret boom" not in notes
+    assert "internal error" in notes

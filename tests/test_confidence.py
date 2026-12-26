@@ -25,6 +25,17 @@ def test_static_fallback_far_away_is_zero():
     assert confidence_score("static_fallback", None, False, 100, TODAY) == 0
 
 
+def test_distance_penalty_matches_readme():
+    bir_near = confidence_score("street", 2026, True, 8, TODAY)
+    bir_far = confidence_score("street", 2026, True, 10, TODAY)
+    fallback_near = confidence_score("static_fallback", None, False, 0, TODAY)
+    fallback_10km = confidence_score("static_fallback", None, False, 10, TODAY)
+    assert bir_near == 100
+    assert bir_far == 99
+    assert fallback_near == 30
+    assert fallback_10km == 20
+
+
 def test_labels():
     assert confidence_label(70) == "high"
     assert confidence_label(45) == "medium"

@@ -10,8 +10,9 @@ The MIT core runs offline on a laptop. The Pro tier adds nationwide index builds
 2. **Time catch-up.** Department Orders age. We grow the zonal value from 1 July of the DO year to the valuation date with 60% BSP RPPI, 30% PSA CPI, and 10% PSA construction-materials prices.
 3. **Economic momentum.** We apply a small regional and national growth adjustment: 70% GRDP, 30% GDP, against a 5% trend.
 4. **Zonal-to-market gap.** BIR values are tax floors. A published gap range turns them into a market band: `p10`, `p50`, and `p90`.
-5. **Fallback.** If the BIR lookup misses, we use the 84-city table, drop MAD outliers, and decay the price after 4 km toward a rural floor over 18 km.
-6. **Confidence.** Every result carries a 0 to 100 score from DO age, match tier, and distance.
+5. **Site quality.** The caller may pass `M_site` from 0.75 to 1.30. That is a 25% cut to a 30% lift. The default is 1.00.
+6. **Fallback.** If the BIR lookup misses, we use the 84-city table, drop MAD outliers, and decay the price after 4 km toward a rural floor over 18 km.
+7. **Confidence.** Every result carries a 0 to 100 score from DO age, match tier, and distance.
 
 ## Exact math
 
@@ -30,7 +31,7 @@ p10 = max(Z_BIR, round_10(Z_BIR * M_time * M_econ * M_gap_low * M_site))
 p90 = max(Z_BIR, round_10(Z_BIR * M_time * M_econ * M_gap_high * M_site))
 ```
 
-`G_*` compounds the published year-on-year rates month by month. A month key beats a quarter key, and a quarter key beats a year key.
+`G_*` compounds the published year-on-year rates month by month. A month key beats a quarter key, and a quarter key beats a year key. If the Department Order year cannot be read, `M_time` stays 1.00.
 
 When the BIR lookup misses:
 
@@ -127,10 +128,12 @@ On macOS or Linux, use `.venv/bin/python`.
 Estimate a lot:
 
 ```bash
-curl -X POST http://127.0.0.1:8080/v1/estimate ^
-  -H "Content-Type: application/json" ^
+curl -X POST http://127.0.0.1:8080/v1/estimate \
+  -H "Content-Type: application/json" \
   -d "{\"municipality\":\"Bacolod\",\"barangay\":\"Barangay 7\",\"street\":\"Lacson Street\",\"land_class\":\"CR\",\"lat\":10.6765,\"lon\":122.9509}"
 ```
+
+On Windows PowerShell, run the same request as one line, or use a backtick for each line break.
 
 Look up a zonal value:
 

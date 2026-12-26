@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import logging
+
 from fastapi import FastAPI, Query
 from fastapi.responses import JSONResponse
 
@@ -54,7 +56,7 @@ def zonal_lookup(
         value_php_per_sqm=hit["value"],
         match_tier=hit["tier"],
         do_ref=hit["do_ref"],
-        do_year=hit["do_year"],
+        do_year=hit["do_year"] if hit.get("do_year_parsed") else None,
         match={
             "municipality": hit["municipality"],
             "province": hit["province"],
@@ -87,9 +89,10 @@ def post_estimate(body: EstimateRequest) -> EstimateResponse | JSONResponse:
             is_center=body.is_center,
         )
         return EstimateResponse.model_validate(result)
-    except Exception as exc:  # never 500 on a valuation request
+    except Exception:  # never 500 on a valuation request
+        logging.getLogger(__name__).exception("Estimate failed; returning fallback price")
         fallback = estimate(lat=body.lat, lon=body.lon, as_of=body.as_of, is_center=body.is_center)
-        fallback["notes"] = [f"Valuation recovered from an internal error: {exc}"]
+        fallback["notes"] = ["Valuation recovered from an internal error. The fallback price is shown."]
         return EstimateResponse.model_validate(fallback)
 
 

@@ -51,6 +51,8 @@ def confidence_score(
     per_km, cap = DISTANCE_DEDUCTION["static" if tier == "static_fallback" else "bir"]
     if distance_km is None:
         distance = cap
+    elif tier == "static_fallback":
+        distance = min(cap, per_km * max(0.0, distance_km))
     else:
         distance = min(cap, per_km * max(0.0, distance_km - 8.0))
     return int(round(max(0.0, 100.0 - age - precision - distance)))
