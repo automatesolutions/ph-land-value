@@ -1,0 +1,32 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "ph-land-value"
+version = "1.0.0"
+description = "Deterministic Philippine land valuation from BIR zonal values and official macro indices."
+readme = "README.md"
+requires-python = ">=3.11"
+license = { text = "MIT" }
+authors = [{ name = "ph-land-value contributors" }]
+dependencies = [
+    "fastapi>=0.115",
+    "pydantic>=2.7",
+    "uvicorn>=0.30",
+]
+
+[project.optional-dependencies]
+ingest = ["pyarrow>=15"]
+dev = ["pytest>=8", "httpx>=0.27"]
+
+[project.scripts]
+ph-land-value = "core.api:run"
+
+[tool.setuptools.packages.find]
+include = ["core*", "pro*"]
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
+testpaths = ["tests"]
+addopts = "-q"

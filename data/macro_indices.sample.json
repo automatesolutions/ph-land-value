@@ -1,0 +1,132 @@
+{
+  "as_of": "2026-12",
+  "notes": "Sample macro table for local runs and tests. Year-on-year percent changes. A period is a year (2024), a quarter (2026-Q3), or a month (2026-11). The most precise period that covers a date wins. Past the last published period, the last rate carries forward. Replace this file with a Pro sync output before production use.",
+  "publications": {
+    "rppi": {
+      "agency": "Bangko Sentral ng Pilipinas",
+      "series": "Residential Property Price Index, hedonic, 2019=100",
+      "cadence": "quarterly",
+      "published": "2026-12-22",
+      "period": "2026-Q3",
+      "url": "https://www.bsp.gov.ph/Statistics/Prices/RPPI.aspx",
+      "download": "https://www.bsp.gov.ph/Statistics/Prices/rppi.xls"
+    },
+    "cpi": {
+      "agency": "Philippine Statistics Authority",
+      "series": "Consumer Price Index, all items, 2018=100",
+      "cadence": "monthly",
+      "published": "2026-12-04",
+      "period": "2026-11",
+      "url": "https://openstat.psa.gov.ph/PXWeb/api/v1/en/DB/2M/PI/CPI/2018NEW/0012M4ACP23.px"
+    },
+    "cmpi": {
+      "agency": "Philippine Statistics Authority",
+      "series": "Construction Materials Wholesale Price Index, 2018=100",
+      "cadence": "monthly",
+      "published": "2026-12-04",
+      "period": "2026-11",
+      "url": "https://openstat.psa.gov.ph"
+    },
+    "grdp": {
+      "agency": "Philippine Statistics Authority",
+      "series": "Gross Regional Domestic Product, constant 2018 prices",
+      "cadence": "annual",
+      "published": "2026-04-23",
+      "period": "2025",
+      "url": "https://psa.gov.ph/statistics/grdp"
+    },
+    "gdp": {
+      "agency": "World Bank / PSA",
+      "series": "NY.GDP.MKTP.KD and PSA national accounts real GDP growth",
+      "cadence": "annual",
+      "published": "2026-04-08",
+      "period": "2025",
+      "url": "https://api.worldbank.org/v2/country/PH/indicator/NY.GDP.MKTP.KD?format=json"
+    }
+  },
+  "weights": {
+    "time": {"rppi": 0.6, "cpi": 0.3, "cmpi": 0.1},
+    "econ": {"regional": 0.7, "national": 0.3}
+  },
+  "rppi": {
+    "source": "BSP RPPI year-on-year percent, all housing types. Index levels from the Q3 2026 BSP table.",
+    "NCR": {
+      "2024": 8.708,
+      "2025": 5.130,
+      "2025-Q1": 13.877,
+      "2025-Q2": 2.397,
+      "2025-Q3": 2.346,
+      "2025-Q4": 2.322,
+      "2026-Q1": 3.482,
+      "2026-Q2": 5.217,
+      "2026-Q3": 7.147
+    },
+    "AONCR": {
+      "2024": 7.968,
+      "2025": 4.266,
+      "2025-Q1": 3.003,
+      "2025-Q2": 11.423,
+      "2025-Q3": 1.590,
+      "2025-Q4": 1.062,
+      "2026-Q1": 5.763,
+      "2026-Q2": -2.701,
+      "2026-Q3": 6.849
+    }
+  },
+  "cpi": {
+    "source": "PSA CPI year-on-year percent, national all items.",
+    "national": {
+      "2022": 5.8,
+      "2023": 6.0,
+      "2024": 3.2,
+      "2025": 1.7,
+      "2026-04": 7.2,
+      "2026-05": 6.8,
+      "2026-06": 6.4,
+      "2026-07": 6.2,
+      "2026-08": 6.1,
+      "2026-09": 7.2,
+      "2026-10": 7.8,
+      "2026-11": 7.4
+    }
+  },
+  "cmpi": {
+    "source": "PSA construction materials prices, national. Annual rates through 2025; 2026 months follow the latest published CPI path until a CMWPI sync replaces them.",
+    "status": "sample",
+    "national": {
+      "2022": 7.0,
+      "2023": 4.0,
+      "2024": 2.0,
+      "2025": 1.0,
+      "2026-11": 1.5
+    }
+  },
+  "grdp_growth": {
+    "source": "PSA GRDP growth, constant 2018 prices, 2025. Regions named in the 23 April 2026 PSA release use those published rates. Other regions keep the prior sample rate until a sync fills them.",
+    "Metro Manila": 4.4,
+    "Calabarzon": 5.10,
+    "Central Luzon": 4.46,
+    "Cordillera Administrative Region": 4.4,
+    "Ilocos Region": 4.52,
+    "Cagayan Valley": 4.4,
+    "Bicol Region": 4.4,
+    "Mimaropa": 4.3,
+    "Western Visayas": 6.4,
+    "Negros Island Region": 5.699,
+    "Central Visayas": 4.4,
+    "Eastern Visayas": 4.4,
+    "Zamboanga Peninsula": 4.4,
+    "Northern Mindanao": 4.9,
+    "Davao Region": 5.15,
+    "Soccsksargen": 4.8,
+    "Caraga": 5.704,
+    "Bangsamoro": 5.0
+  },
+  "gdp_growth": {
+    "source": "PSA national accounts real GDP growth, percent.",
+    "2022": 7.6,
+    "2023": 5.5,
+    "2024": 5.7,
+    "2025": 4.4
+  }
+}
