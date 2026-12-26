@@ -1,4 +1,4 @@
-"""Build a temporary SQLite index from the frozen RDO 103 fixture."""
+"""Build a temporary SQLite index from the frozen RDO 77 fixture."""
 
 from __future__ import annotations
 
@@ -9,7 +9,7 @@ import pytest
 from core.bir_adapter import build_sqlite_from_csv, use_bir_index
 from core.pricing import reload_macro
 
-FIXTURE = Path(__file__).parent / "fixtures" / "sample_rdo103_agusan_del_norte.csv"
+FIXTURE = Path(__file__).parent / "fixtures" / "sample_rdo77_bacolod.csv"
 
 
 @pytest.fixture(scope="session")
@@ -18,7 +18,7 @@ def fixture_db(tmp_path_factory) -> Path:
     stats = build_sqlite_from_csv(
         FIXTURE,
         out,
-        {"source": str(FIXTURE), "license": "CC0-1.0 fixture", "rdos": "103"},
+        {"source": str(FIXTURE), "license": "CC0-1.0 fixture", "rdos": "77"},
     )
     assert int(stats["rows"]) >= 20
     return out

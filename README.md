@@ -51,13 +51,74 @@ Confidence starts at 100 and subtracts:
 | Class fallback | +5, tier total cap 25 |
 | Distance | BIR: 0.5 per km past 8 km, cap 15. Fallback: 1 per km, cap 30. No coordinates: full cap. |
 
+## Visualization
+
+The engine is a fixed pipeline. Each box is a published input or a computed step.
+
+```mermaid
+flowchart TD
+  Q[Lot query] --> L{BIR lookup}
+  L -->|street, barangay, zone, municipality| Z[Z_BIR legal floor]
+  L -->|miss| F[84-city fallback]
+  Z --> T[M_time]
+  T --> E[M_econ]
+  E --> G[M_gap band]
+  G --> S[M_site]
+  S --> P[p10 / p50 / p90]
+  F --> P
+  P --> C[Confidence 0 to 100]
+```
+
+Lookup walks the tightest match first. A miss at one tier drops to the next.
+
+```mermaid
+flowchart LR
+  S[Street] --> B[Barangay]
+  B --> Z[Zone label]
+  Z --> M[Municipality]
+  M --> F[Static fallback]
+```
+
+Sample lot: Bacolod City, Barangay 7, Lacson Street, commercial CR, 27 December 2026. The frozen RDO 77 fixture sets the BIR floor at PHP 50,000 per sqm.
+
+| Step | Value |
+|---|---|
+| BIR floor `Z_BIR` | PHP 50,000 / sqm |
+| `M_time` | 1.1818 |
+| `M_econ` | 1.0062 |
+| `M_gap` | 1.6016 urban commercial |
+| `M_site` | 1.00 |
+| `p10` | PHP 80,260 / sqm |
+| `p50` | PHP 95,220 / sqm |
+| `p90` | PHP 112,960 / sqm |
+| 150 sqm at `p50` | PHP 14,283,000 |
+| Confidence | 85, high |
+
+Price band for that sample, scaled to `p90`:
+
+```
+BIR floor  PHP  50,000  ##################
+p10        PHP  80,260  ############################
+p50        PHP  95,220  ##################################
+p90        PHP 112,960  ########################################
+```
+
+```mermaid
+flowchart LR
+  Z["BIR floor 50000"] --> P10["p10 80260"]
+  P10 --> P50["p50 95220"]
+  P50 --> P90["p90 112960"]
+```
+
+The estimate stays at or above the BIR floor. `p50` is the middle of the published gap. Confidence is 85 because the match is a 2023 street row with coordinates.
+
 ## Quickstart
 
 ```bash
 python -m venv .venv
 .venv\Scripts\python -m pip install -e ".[dev]"
 .venv\Scripts\python -m pytest
-.venv\Scripts\python examples\cabadbaran_demo.py
+.venv\Scripts\python examples\bacolod_demo.py
 .venv\Scripts\python -m uvicorn core.api:app --port 8080
 ```
 
@@ -68,16 +129,16 @@ Estimate a lot:
 ```bash
 curl -X POST http://127.0.0.1:8080/v1/estimate ^
   -H "Content-Type: application/json" ^
-  -d "{\"municipality\":\"Cabadbaran\",\"barangay\":\"Poblacion 3\",\"street\":\"A. Curato Street\",\"land_class\":\"CR\",\"lat\":9.1236,\"lon\":125.5345}"
+  -d "{\"municipality\":\"Bacolod\",\"barangay\":\"Barangay 7\",\"street\":\"Lacson Street\",\"land_class\":\"CR\",\"lat\":10.6765,\"lon\":122.9509}"
 ```
 
 Look up a zonal value:
 
 ```bash
-curl "http://127.0.0.1:8080/v1/zonal/lookup?municipality=Cabadbaran&barangay=Poblacion%203&land_class=residential"
+curl "http://127.0.0.1:8080/v1/zonal/lookup?municipality=Bacolod&barangay=Barangay%207&land_class=residential"
 ```
 
-The demo and tests build a temporary SQLite index from `tests/fixtures/sample_rdo103_agusan_del_norte.csv`. That file is a frozen 31-row fixture, not production data.
+The demo and tests build a temporary SQLite index from `tests/fixtures/sample_rdo77_bacolod.csv`. That file is a frozen 40-row fixture, not production data.
 
 Build the nationwide index (Pro ingest, needs `pyarrow` once):
 

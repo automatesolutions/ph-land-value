@@ -17,8 +17,7 @@ from core.pricing import (
 )
 
 TODAY = date(2026, 12, 27)
-CABADBARAN = (9.1236, 125.5345)
-BUTUAN = (8.9475, 125.5406)
+BACOLOD = (10.6765, 122.9509)
 
 
 def test_compound_uses_most_precise_period():
@@ -29,17 +28,17 @@ def test_compound_uses_most_precise_period():
 
 
 def test_m_econ_is_clamped():
-    _, m_econ = macro_multipliers("Caraga", 2022, TODAY)
+    _, m_econ = macro_multipliers("Negros Island Region", 2023, TODAY)
     assert 0.90 <= m_econ <= 1.25
 
 
 def test_bir_formula_holds_legal_floor():
     result = estimate(
-        municipality="Cabadbaran",
-        barangay="Poblacion 3",
+        municipality="Bacolod",
+        barangay="Barangay 7",
         land_class="residential",
-        lat=CABADBARAN[0],
-        lon=CABADBARAN[1],
+        lat=BACOLOD[0],
+        lon=BACOLOD[1],
         as_of=TODAY,
         site_multiplier=0.75,
     )
@@ -57,11 +56,12 @@ def test_bir_formula_holds_legal_floor():
 
 def test_urban_commercial_gap():
     result = estimate(
-        municipality="Butuan City",
-        barangay="Agao",
+        municipality="Bacolod City",
+        barangay="Barangay 7",
+        street="Lacson Street",
         land_class="commercial",
-        lat=BUTUAN[0],
-        lon=BUTUAN[1],
+        lat=BACOLOD[0],
+        lon=BACOLOD[1],
         as_of=TODAY,
     )
     assert result["multipliers"]["m_gap_kind"] == "urban_commercial"

@@ -55,6 +55,9 @@ REGION_ALIASES = {
     "caraga": "Caraga",
     "calabarzon": "Calabarzon",
     "region iv a": "Calabarzon",
+    "negros island region": "Negros Island Region",
+    "nir": "Negros Island Region",
+    "negros occidental": "Negros Island Region",
 }
 
 

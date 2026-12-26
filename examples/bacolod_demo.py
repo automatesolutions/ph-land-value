@@ -1,6 +1,6 @@
-"""Cabadbaran demo: look up a Poblacion lot and print the audit trail.
+"""Bacolod demo: look up a Barangay 7 lot and print the audit trail.
 
-    python examples/cabadbaran_demo.py
+    python examples/bacolod_demo.py
 """
 
 from __future__ import annotations
@@ -17,7 +17,7 @@ sys.path.insert(0, str(ROOT))
 from core.bir_adapter import DEFAULT_SQLITE, build_sqlite_from_csv, use_bir_index
 from core.pricing import estimate
 
-FIXTURE = ROOT / "tests" / "fixtures" / "sample_rdo103_agusan_del_norte.csv"
+FIXTURE = ROOT / "tests" / "fixtures" / "sample_rdo77_bacolod.csv"
 
 
 def main() -> None:
@@ -25,18 +25,18 @@ def main() -> None:
         use_bir_index(DEFAULT_SQLITE)
         source = str(DEFAULT_SQLITE)
     else:
-        tmp = Path(tempfile.mkdtemp(prefix="cabadbaran_")) / "fixture.sqlite"
+        tmp = Path(tempfile.mkdtemp(prefix="bacolod_")) / "fixture.sqlite"
         build_sqlite_from_csv(FIXTURE, tmp, {"source": str(FIXTURE)})
         use_bir_index(tmp)
         source = f"fixture ({FIXTURE.name})"
 
     result = estimate(
-        municipality="City of Cabadbaran",
-        barangay="Poblacion 3",
-        street="A. Curato Street",
+        municipality="City of Bacolod",
+        barangay="Barangay 7",
+        street="Lacson Street",
         land_class="CR",
-        lat=9.1236,
-        lon=125.5345,
+        lat=10.6765,
+        lon=122.9509,
         area_sqm=150,
         as_of=date(2026, 12, 27),
     )

@@ -3,7 +3,7 @@
 Uses only the Python standard library. The certificate cites the BIR
 Department Order, the multipliers, p10/p50/p90, and the confidence score.
 
-    python -m pro.pdf_report --municipality Cabadbaran --barangay "Poblacion 3" --out cabadbaran.pdf
+    python -m pro.pdf_report --municipality Bacolod --barangay "Barangay 7" --out bacolod.pdf
 """
 
 from __future__ import annotations

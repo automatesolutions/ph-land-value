@@ -21,21 +21,21 @@ from core.bir_adapter import DEFAULT_SQLITE, build_sqlite_from_csv, use_bir_inde
 from core.pricing import LOCALITIES, estimate, load_macro  # noqa: E402
 from core.schemas import EstimateRequest, EstimateResponse, HealthResponse, ZonalLookupResponse  # noqa: E402
 
-FIXTURE = ROOT / "tests" / "fixtures" / "sample_rdo103_agusan_del_norte.csv"
+FIXTURE = ROOT / "tests" / "fixtures" / "sample_rdo77_bacolod.csv"
 TODAY = date(2026, 12, 27)
-CABADBARAN = (9.1236, 125.5345)
+BACOLOD = (10.6765, 122.9509)
 
 
 def _index_path() -> Path:
     if DEFAULT_SQLITE.is_file():
         return DEFAULT_SQLITE
     tmp = Path(tempfile.mkdtemp(prefix="phlv_")) / "fixture.sqlite"
-    build_sqlite_from_csv(FIXTURE, tmp, {"source": str(FIXTURE), "rdos": "103"})
+    build_sqlite_from_csv(FIXTURE, tmp, {"source": str(FIXTURE), "rdos": "77"})
     return tmp
 
 
 def check_schemas():
-    EstimateRequest(municipality="Cabadbaran", land_class="RR")
+    EstimateRequest(municipality="Bacolod", land_class="RR")
     HealthResponse(
         status="ok",
         version="1.0.0",
@@ -60,12 +60,12 @@ def check_data():
 def check_lookup_and_floor():
     use_bir_index(_index_path())
     hit = estimate(
-        municipality="City of Cabadbaran",
-        barangay="Poblacion 3",
-        street="A. Curato Street",
+        municipality="City of Bacolod",
+        barangay="Barangay 7",
+        street="Lacson Street",
         land_class="CR",
-        lat=CABADBARAN[0],
-        lon=CABADBARAN[1],
+        lat=BACOLOD[0],
+        lon=BACOLOD[1],
         as_of=TODAY,
     )
     EstimateResponse.model_validate(hit)
@@ -84,11 +84,11 @@ def check_api():
     health = client.get("/v1/health")
     assert health.status_code == 200
     HealthResponse.model_validate(health.json())
-    lookup = client.get("/v1/zonal/lookup", params={"municipality": "Cabadbaran", "barangay": "Poblacion 2"})
+    lookup = client.get("/v1/zonal/lookup", params={"municipality": "Bacolod", "barangay": "Barangay 7"})
     assert lookup.status_code == 200
     estimate_res = client.post(
         "/v1/estimate",
-        json={"municipality": "Cabadbaran", "barangay": "Poblacion 2", "lat": CABADBARAN[0], "lon": CABADBARAN[1]},
+        json={"municipality": "Bacolod", "barangay": "Barangay 7", "lat": BACOLOD[0], "lon": BACOLOD[1]},
     )
     assert estimate_res.status_code == 200
     EstimateResponse.model_validate(estimate_res.json())
