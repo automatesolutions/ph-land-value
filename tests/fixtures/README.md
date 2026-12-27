@@ -7,6 +7,6 @@ The rows come from BIR RDO 77 (Bacolod City, Negros Occidental) schedules in for
 including `Barangay 1 Zone 1` and `Barangay 17 Zone 3` rows whose `barangay` is null.
 Tests build a temporary SQLite index from this file.
 
-Do not treat these 40 rows as a complete zonal schedule. Build the production
-index with `pro/bir_sync.py` from the CC0-1.0 BetterGov extract of the official
-BIR workbooks.
+Do not treat these 40 rows as a complete zonal schedule. Build a local index
+with `scripts/build_index.py` from a CSV, JSON, or Parquet extract of the
+official BIR schedules.

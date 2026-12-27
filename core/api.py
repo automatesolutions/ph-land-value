@@ -9,6 +9,7 @@ from fastapi.responses import JSONResponse
 
 from core import __version__
 from core.bir_adapter import bir_index
+from core.extensions import pro_available
 from core.pricing import LOCALITIES, estimate, load_macro
 from core.schemas import (
     EstimateRequest,
@@ -37,6 +38,7 @@ def health() -> HealthResponse:
         bir_source=index.source,
         macro_loaded=macro is not None,
         fallback_cities=len(LOCALITIES),
+        pro_extension=pro_available(),
     )
 
 

@@ -24,7 +24,6 @@ ROOT = Path(__file__).resolve().parent.parent
 DATA_DIR = ROOT / "data"
 DEFAULT_SQLITE = Path(os.getenv("PHLV_BIR_DB", DATA_DIR / "bir_zonal.sqlite"))
 DEFAULT_JSON = Path(os.getenv("PHLV_BIR_JSON", DATA_DIR / "bir_zonal.json"))
-DEFAULT_DO_YEAR = 2010
 
 SCHEMA = """
 CREATE TABLE zonal (
@@ -120,7 +119,7 @@ class ZonalRow:
     land_group: str
     value: float
     do_ref: str | None
-    do_year: int
+    do_year: int | None
     do_year_parsed: bool
     rdo: str
     source_url: str | None
@@ -150,6 +149,8 @@ def _row_from_mapping(raw: dict) -> tuple | None:
     else:
         year = int(year)
         parsed = bool(parsed) if parsed not in (None, "") else True
+    if not parsed:
+        year = None
     street = str(raw.get("street") or raw.get("street_subdivision") or "").strip()
     vicinity = str(raw.get("vicinity") or "").strip()
     province = str(raw.get("province") or raw.get("province_name") or "").strip()
@@ -178,7 +179,7 @@ def _row_from_mapping(raw: dict) -> tuple | None:
         land_group,
         value,
         do_ref,
-        int(year or DEFAULT_DO_YEAR),
+        year,
         int(bool(parsed)),
         str(raw.get("rdo") or "").strip(),
         str(raw.get("source_url") or raw.get("source_attachment_url") or "").strip() or None,
@@ -186,7 +187,7 @@ def _row_from_mapping(raw: dict) -> tuple | None:
 
 
 def build_sqlite_from_rows(rows: list[dict], out: Path, meta: dict[str, str] | None = None) -> dict[str, str]:
-    """Write a stdlib SQLite index. Used by tests and by the Pro builder."""
+    """Write a stdlib SQLite index. Used by tests and by the local index builder."""
     out.parent.mkdir(parents=True, exist_ok=True)
     tmp = out.with_suffix(out.suffix + ".tmp")
     tmp.unlink(missing_ok=True)
@@ -401,7 +402,7 @@ class BirIndex:
             "land_group": group,
             "class_fallback": class_fallback,
             "do_ref": do_ref,
-            "do_year": do_year,
+            "do_year": do_year if parsed else None,
             "do_year_parsed": parsed,
             "municipality": first.municipality,
             "province": first.province,

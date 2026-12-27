@@ -14,7 +14,5 @@ data/bir_zonal.sqlite
 data/bir_zonal.json
 data/bir_diff.json
 data/*.parquet
-data/rppi.xls
-data/rppi.xlsx
 data/macro_indices.json
 *.pdf

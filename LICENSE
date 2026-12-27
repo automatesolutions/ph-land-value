@@ -22,5 +22,5 @@ SOFTWARE.
 
 ---
 
-This MIT License covers the files under core/, data/, scripts/, tests/, and
-examples/. The files under pro/ are not MIT-licensed. See COMMERCIAL-LICENSE.md.
+This MIT License covers this public repository. The private commercial
+extension `ph-land-value-pro` is not included here. See COMMERCIAL-LICENSE.md.

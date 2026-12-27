@@ -112,3 +112,4 @@ class HealthResponse(BaseModel):
     bir_source: str | None = None
     macro_loaded: bool
     fallback_cities: int
+    pro_extension: bool = False

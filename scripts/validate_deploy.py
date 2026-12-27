@@ -43,6 +43,7 @@ def check_schemas():
         bir_rows=1,
         macro_loaded=True,
         fallback_cities=84,
+        pro_extension=False,
     )
     ZonalLookupResponse(found=False)
 
@@ -96,12 +97,13 @@ def check_api():
 
 def check_core_is_offline():
     banned = {"pyarrow", "pandas", "duckdb", "httpx", "requests", "aiohttp"}
-    for name in ("pricing.py", "bir_adapter.py", "confidence.py", "schemas.py", "api.py"):
+    for name in ("pricing.py", "bir_adapter.py", "confidence.py", "schemas.py", "api.py", "extensions.py"):
         tree = ast.parse((ROOT / "core" / name).read_text(encoding="utf-8"))
         for node in ast.walk(tree):
             mods = [a.name for a in node.names] if isinstance(node, ast.Import) else [node.module or ""] if isinstance(node, ast.ImportFrom) else []
             for mod in mods:
                 assert mod.split(".")[0] not in banned, f"core/{name} imports {mod}"
+    assert not (ROOT / "pro").exists(), "public repo must not ship the private pro/ package"
 
 
 CHECKS = [check_schemas, check_data, check_lookup_and_floor, check_api, check_core_is_offline]

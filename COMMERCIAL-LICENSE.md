@@ -1,21 +1,19 @@
-# Commercial license for `pro/`
+# Commercial IP and licensing
 
-The `core/` package, sample data, tests, scripts, and examples are MIT-licensed.
-See `LICENSE`.
+The files in this repository are MIT-licensed. See `LICENSE`.
 
-The `pro/` package is **not** MIT-licensed. It is source-available for
-evaluation. You may read it, run it locally, and use it to decide whether the
-paid tier fits your work.
+The private commercial layer, `ph-land-value-pro`, is not part of this
+repository. It is available for strategic IP buyout or commercial licensing.
 
-You need a commercial license before you:
+That private layer covers:
 
-- deploy `pro/` in production
-- ship `pro/` inside a product or hosted service
-- generate paid valuation certificates with `pro/pdf_report.py`
-- run `pro/bir_sync.py` or `pro/macro_sync.py` as part of a commercial pipeline
-- train or apply `pro/regression_trainer.py` on closed-sales data for clients
+- automated BSP RPPI and PSA regional CPI sync
+- nationwide BIR sync
+- regression calibration trainer
+- air-gapped Windows/Docker bank appliance
+- branded loan-committee PDF reports
 
 BIR zonal values remain CC0-1.0 / public-domain government data. This notice
-covers the Pro software, not the underlying BIR schedules.
+covers the private Pro software, not the underlying BIR schedules.
 
-To request a commercial license, contact the repository owner.
+To request a buyout or a commercial license, contact the repository owner.

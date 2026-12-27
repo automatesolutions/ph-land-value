@@ -2,7 +2,15 @@
 
 ph-land-value is a deterministic Philippine land valuation engine and FastAPI service. It prices a lot from official BIR zonal values and published BSP, PSA, and World Bank indices. The math is fixed. There is no LLM guesswork, no web scraping, and no paid API.
 
-The MIT core runs offline on a laptop. The Pro tier adds nationwide index builds, macro sync, PDF certificates, and closed-sales calibration.
+The MIT core runs offline on a laptop. It reads local BIR files and a static macro config.
+
+## Commercial IP & Acquisition Inquiries
+
+This repository is the public MIT showcase core. The private commercial Pro layer is a separate package, `ph-land-value-pro`. It is available for strategic IP buyout or commercial licensing.
+
+That private layer covers automated BSP RPPI and PSA regional CPI sync. It also covers nationwide BIR sync and a regression calibration trainer. Bank buyers can license an air-gapped Windows or Docker appliance. Loan committees can license branded PDF reports.
+
+See `COMMERCIAL-LICENSE.md` to request a buyout or a commercial license.
 
 ## How we calculate
 
@@ -143,14 +151,20 @@ curl "http://127.0.0.1:8080/v1/zonal/lookup?municipality=Bacolod&barangay=Barang
 
 The demo and tests build a temporary SQLite index from `tests/fixtures/sample_rdo77_bacolod.csv`. That file is a frozen 40-row fixture, not production data.
 
-Build the nationwide index (Pro ingest, needs `pyarrow` once):
+Build a local index from CSV or JSON:
+
+```bash
+.venv\Scripts\python scripts\build_index.py --source tests\fixtures\sample_rdo77_bacolod.csv
+```
+
+Parquet ingest needs `pyarrow` once:
 
 ```bash
 .venv\Scripts\python -m pip install -e ".[ingest]"
-.venv\Scripts\python -m pro.bir_sync
+.venv\Scripts\python scripts\build_index.py --source data\entries_in_force.parquet
 ```
 
-The generated `data/bir_zonal.sqlite` stays out of git. Production reads it with the standard library. `pyarrow` is not a runtime dependency.
+The generated `data/bir_zonal.sqlite` stays out of git. Production reads it with the standard library. `pyarrow` is not a runtime dependency. Point `PHLV_MACRO_FILE` at your own static macro JSON when you replace the sample.
 
 Validate a deploy:
 
@@ -166,7 +180,7 @@ Validate a deploy:
 | `data/macro_indices.sample.json` | Sample BSP RPPI, PSA CPI/CMWPI, PSA GRDP, and GDP growth, with publication dates. |
 | `data/reference_prices_fallback.csv` | 84-city PHP/sqm fallback. Used only when the BIR lookup misses or the index is absent. These are not zonal values. |
 
-Works of the Philippine government carry no copyright under RA 8293 section 176. That section asks for agency approval before commercial exploitation of the government work itself. This repository's core code is MIT. The Pro software is commercial. See `LICENSE` and `COMMERCIAL-LICENSE.md`.
+Works of the Philippine government carry no copyright under RA 8293 section 176. That section asks for agency approval before commercial exploitation of the government work itself. This repository is MIT. The private Pro package is commercial. See `LICENSE` and `COMMERCIAL-LICENSE.md`.
 
 ## Free vs Pro
 
@@ -177,10 +191,12 @@ Works of the Philippine government carry no copyright under RA 8293 section 176.
 | SQLite / JSON BIR lookup, null-barangay and city-name safeguards | Yes | Yes |
 | 84-city MAD + 4 km / 18 km fallback | Yes | Yes |
 | 0 to 100 confidence score | Yes | Yes |
-| Nationwide 1,603-municipality Parquet to SQLite builder and diff tracker | No | `pro/bir_sync.py` |
-| Scheduled BSP / PSA / World Bank fetchers | No | `pro/macro_sync.py` |
-| White-label PDF valuation certificate | No | `pro/pdf_report.py` |
-| Ridge / Huber closed-sales calibration | No | `pro/regression_trainer.py` |
+| Local CSV / JSON / Parquet index builder | Yes | Yes |
+| Automated BSP RPPI and PSA regional CPI sync | No | Private Pro |
+| Nationwide BIR sync and diff tracker | No | Private Pro |
+| Air-gapped Windows / Docker bank appliance | No | Private Pro |
+| Branded loan-committee PDF reports | No | Private Pro |
+| Ridge / Huber closed-sales calibration | No | Private Pro |
 
 ## Endpoints
 
