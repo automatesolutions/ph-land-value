@@ -4,6 +4,8 @@ ph-land-value is a deterministic Philippine land valuation engine and FastAPI se
 
 The MIT core runs offline on a laptop. It reads local BIR files and a static macro config.
 
+A free demo page is served at `GET /`. Open that URL, pick a sample Bacolod or Manila lot, and read the estimate.
+
 ## Commercial IP & Acquisition Inquiries
 
 This repository is the public MIT showcase core. The private commercial Pro layer is a separate package, `ph-land-value-pro`. It is available for strategic IP buyout or commercial licensing.
@@ -133,6 +135,8 @@ python -m venv .venv
 
 On macOS or Linux, use `.venv/bin/python`.
 
+Open `http://127.0.0.1:8080/` for the sample lot page. API docs stay at `/docs`.
+
 Estimate a lot:
 
 ```bash
@@ -172,6 +176,28 @@ Validate a deploy:
 .venv\Scripts\python scripts\validate_deploy.py
 ```
 
+## Free demo deploy
+
+The public demo is one URL on Render Free or Google Cloud Run. Both stay at $0 on the free tier.
+
+The image uses Python 3.12. It starts `uvicorn` on `0.0.0.0` and `${PORT:-8000}`. Health checks hit `/v1/health`.
+
+If `data/bir_zonal.sqlite` is absent, startup loads `data/demo_bacolod_manila.csv`. That file is a frozen 35-row sample for Bacolod City and Manila.
+
+Render:
+
+1. Create a free Web Service from this repository.
+2. Keep `render.yaml` so the plan stays `free`.
+3. Open the service URL. The demo page is `/`.
+
+Cloud Run:
+
+```bash
+gcloud run deploy ph-land-value-demo --source . --allow-unauthenticated --region us-central1
+```
+
+Use the Cloud Run free tier. Do not attach paid always-on CPU.
+
 ## Data
 
 | File | Role |
@@ -179,6 +205,7 @@ Validate a deploy:
 | BIR zonal values | CC0-1.0 extract of BIR Department Order schedules, 1,603 cities and municipalities. Source: [BetterGov PH / BIR](https://huggingface.co/datasets/bettergovph/bir-zonal-values). Check [bir.gov.ph/zonal-values](https://www.bir.gov.ph/zonal-values) before any tax filing. |
 | `data/macro_indices.sample.json` | Sample BSP RPPI, PSA CPI/CMWPI, PSA GRDP, and GDP growth, with publication dates. |
 | `data/reference_prices_fallback.csv` | 84-city PHP/sqm fallback. Used only when the BIR lookup misses or the index is absent. These are not zonal values. |
+| `data/demo_bacolod_manila.csv` | Frozen 35-row sample for the public demo. Not a full zonal schedule. |
 
 Works of the Philippine government carry no copyright under RA 8293 section 176. That section asks for agency approval before commercial exploitation of the government work itself. This repository is MIT. The private Pro package is commercial. See `LICENSE` and `COMMERCIAL-LICENSE.md`.
 
@@ -202,6 +229,8 @@ Works of the Philippine government carry no copyright under RA 8293 section 176.
 
 | Method | Path | What it does |
 |---|---|---|
+| GET | `/` | Sample demo page for Bacolod City and Manila |
+| GET | `/docs` | OpenAPI docs for the JSON API |
 | POST | `/v1/estimate` | Returns `p10`, `p50`, `p90`, BIR floor, match tier, multipliers, and confidence |
 | GET | `/v1/zonal/lookup` | Returns the matched BIR zonal value and Department Order |
 | GET | `/v1/health` | Reports index, macro file, and fallback-table status |

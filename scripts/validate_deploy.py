@@ -22,6 +22,7 @@ from core.pricing import LOCALITIES, estimate, load_macro  # noqa: E402
 from core.schemas import EstimateRequest, EstimateResponse, HealthResponse, ZonalLookupResponse  # noqa: E402
 
 FIXTURE = ROOT / "tests" / "fixtures" / "sample_rdo77_bacolod.csv"
+DEMO_CSV = ROOT / "data" / "demo_bacolod_manila.csv"
 TODAY = date(2026, 12, 27)
 BACOLOD = (10.6765, 122.9509)
 
@@ -93,6 +94,11 @@ def check_api():
     )
     assert estimate_res.status_code == 200
     EstimateResponse.model_validate(estimate_res.json())
+    home = client.get("/")
+    assert home.status_code == 200
+    assert "Estimate lot" in home.text
+    docs = client.get("/docs")
+    assert docs.status_code == 200
 
 
 def check_core_is_offline():
@@ -106,7 +112,44 @@ def check_core_is_offline():
     assert not (ROOT / "pro").exists(), "public repo must not ship the private pro/ package"
 
 
-CHECKS = [check_schemas, check_data, check_lookup_and_floor, check_api, check_core_is_offline]
+def check_demo_deploy_files():
+    dockerfile = (ROOT / "Dockerfile").read_text(encoding="utf-8")
+    assert "python:3.12" in dockerfile
+    assert "uvicorn core.api:app --host 0.0.0.0 --port ${PORT:-8000}" in dockerfile
+    render = (ROOT / "render.yaml").read_text(encoding="utf-8")
+    assert "plan: free" in render
+    assert "healthCheckPath: /v1/health" in render
+    rows = list(DEMO_CSV.read_text(encoding="utf-8").splitlines())
+    assert 21 <= len(rows) <= 51, "demo CSV must stay between 20 and 50 data rows"
+    text = DEMO_CSV.read_text(encoding="utf-8")
+    assert "City of Bacolod" in text
+    assert "City of Manila" in text
+    html = (ROOT / "core" / "demo.html").read_text(encoding="utf-8")
+    assert "POST" in html or "/v1/estimate" in html
+    tmp = Path(tempfile.mkdtemp(prefix="phlv_demo_")) / "demo.sqlite"
+    build_sqlite_from_csv(DEMO_CSV, tmp, {"source": str(DEMO_CSV), "rdos": "77,29-34"})
+    use_bir_index(tmp)
+    hit = estimate(
+        municipality="City of Manila",
+        barangay="Barangay 659",
+        land_class="residential",
+        lat=14.5995,
+        lon=120.9842,
+        as_of=TODAY,
+    )
+    EstimateResponse.model_validate(hit)
+    assert hit["bir_zonal_floor"] is not None
+    assert hit["multipliers"]["m_time"] is not None
+
+
+CHECKS = [
+    check_schemas,
+    check_data,
+    check_lookup_and_floor,
+    check_api,
+    check_core_is_offline,
+    check_demo_deploy_files,
+]
 
 
 def main() -> int:

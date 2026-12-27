@@ -10,3 +10,6 @@ Tests build a temporary SQLite index from this file.
 Do not treat these 40 rows as a complete zonal schedule. Build a local index
 with `scripts/build_index.py` from a CSV, JSON, or Parquet extract of the
 official BIR schedules.
+
+The public demo uses a separate frozen sample at
+`data/demo_bacolod_manila.csv` (Bacolod City and Manila).

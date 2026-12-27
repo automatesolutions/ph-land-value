@@ -1,0 +1,409 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>ph-land-value demo</title>
+  <style>
+    :root {
+      --primary: #0066cc;
+      --primary-focus: #0071e3;
+      --on-primary: #ffffff;
+      --ink: #1d1d1f;
+      --muted: #333333;
+      --hairline: #e0e0e0;
+      --canvas: #ffffff;
+      --parchment: #f5f5f7;
+      --pearl: #fafafc;
+      --danger: #1d1d1f;
+      --space-2: 8px;
+      --space-3: 12px;
+      --space-4: 16px;
+      --space-5: 24px;
+      --space-6: 32px;
+      --space-7: 48px;
+      --radius-card: 18px;
+      --radius-pill: 980px;
+      --tap: 44px;
+      --body: 17px;
+      --caption: 14px;
+      --title: 34px;
+      --lead: 21px;
+      --max: 980px;
+    }
+
+    * { box-sizing: border-box; }
+
+    html, body {
+      margin: 0;
+      background: var(--parchment);
+      color: var(--ink);
+      font-family: Inter, "Segoe UI", system-ui, sans-serif;
+      font-size: var(--body);
+      font-weight: 400;
+      line-height: 1.47;
+      letter-spacing: -0.01em;
+    }
+
+    body {
+      padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+    }
+
+    a { color: var(--primary); }
+
+    .nav {
+      min-height: var(--tap);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-4);
+      padding: var(--space-3) var(--space-4);
+      background: var(--canvas);
+      border-bottom: 1px solid var(--hairline);
+    }
+
+    .nav strong { font-weight: 600; }
+
+    .nav a {
+      min-height: var(--tap);
+      display: inline-flex;
+      align-items: center;
+      text-decoration: none;
+    }
+
+    main {
+      max-width: var(--max);
+      margin: 0 auto;
+      padding: var(--space-7) var(--space-4) var(--space-7);
+    }
+
+    h1 {
+      margin: 0 0 var(--space-3);
+      font-size: var(--title);
+      font-weight: 600;
+      line-height: 1.14;
+      letter-spacing: -0.02em;
+    }
+
+    .lead {
+      margin: 0 0 var(--space-6);
+      max-width: 70ch;
+      color: var(--muted);
+    }
+
+    .card {
+      background: var(--canvas);
+      border: 1px solid var(--hairline);
+      border-radius: var(--radius-card);
+      padding: var(--space-5);
+    }
+
+    form {
+      display: grid;
+      gap: var(--space-5);
+    }
+
+    label {
+      display: grid;
+      gap: var(--space-2);
+      font-weight: 600;
+    }
+
+    select, input {
+      width: 100%;
+      min-height: var(--tap);
+      padding: 0 var(--space-4);
+      border: 1px solid var(--hairline);
+      border-radius: var(--radius-pill);
+      background: var(--pearl);
+      color: var(--ink);
+      font: inherit;
+    }
+
+    select:focus, input:focus, button:focus, a:focus {
+      outline: 2px solid var(--primary-focus);
+      outline-offset: 2px;
+    }
+
+    button {
+      min-height: var(--tap);
+      padding: 11px 22px;
+      border: 0;
+      border-radius: var(--radius-pill);
+      background: var(--primary);
+      color: var(--on-primary);
+      font: inherit;
+      cursor: pointer;
+    }
+
+    button:active { transform: scale(0.95); }
+
+    button:disabled {
+      opacity: 0.48;
+      cursor: wait;
+    }
+
+    .status {
+      min-height: var(--tap);
+      margin: var(--space-4) 0 0;
+      color: var(--muted);
+    }
+
+    .error { color: var(--danger); font-weight: 600; }
+
+    .results {
+      display: none;
+      margin-top: var(--space-6);
+    }
+
+    .results.visible { display: grid; gap: var(--space-5); }
+
+    .grid {
+      display: grid;
+      gap: var(--space-4);
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+    }
+
+    .metric {
+      padding: var(--space-4);
+      border: 1px solid var(--hairline);
+      border-radius: var(--radius-card);
+      background: var(--pearl);
+    }
+
+    .metric span {
+      display: block;
+      color: var(--muted);
+      font-size: var(--caption);
+      font-weight: 600;
+    }
+
+    .metric strong {
+      display: block;
+      margin-top: var(--space-2);
+      font-size: var(--lead);
+      font-weight: 600;
+    }
+
+    .note {
+      margin: 0;
+      max-width: 70ch;
+      color: var(--muted);
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      button:active { transform: none; }
+    }
+
+    @media (max-width: 640px) {
+      h1 { font-size: 28px; }
+      main { padding-top: var(--space-6); }
+    }
+  </style>
+</head>
+<body>
+  <header class="nav">
+    <strong>ph-land-value</strong>
+    <a href="/docs">API docs</a>
+  </header>
+  <main>
+    <h1>Price a sample Bacolod or Manila lot</h1>
+    <p class="lead">Pick Bacolod City or Manila, then a barangay, land class, and lot area. The page calls the live estimate API and shows the BIR floor, multipliers, price band, and confidence.</p>
+
+    <section class="card">
+      <form id="lot-form">
+        <label>
+          City
+          <select id="city" name="city" required>
+            <option value="Bacolod">Bacolod City</option>
+            <option value="Manila">Manila</option>
+          </select>
+        </label>
+        <label>
+          Barangay
+          <select id="barangay" name="barangay" required></select>
+        </label>
+        <label>
+          Land class
+          <select id="land-class" name="land_class" required>
+            <option value="residential">Residential</option>
+            <option value="commercial">Commercial</option>
+            <option value="agricultural">Agricultural</option>
+            <option value="industrial">Industrial</option>
+          </select>
+        </label>
+        <label>
+          Lot area (sqm)
+          <input id="area" name="area_sqm" type="number" min="1" step="1" value="150" required>
+        </label>
+        <button id="estimate" type="submit">Estimate lot</button>
+      </form>
+      <p id="status" class="status" role="status">Choose a sample lot, then estimate.</p>
+    </section>
+
+    <section id="results" class="results" aria-live="polite">
+      <div class="card">
+        <div class="grid">
+          <div class="metric"><span>BIR zonal legal floor</span><strong id="floor">n/a</strong></div>
+          <div class="metric"><span>m_time</span><strong id="m-time">n/a</strong></div>
+          <div class="metric"><span>m_econ</span><strong id="m-econ">n/a</strong></div>
+          <div class="metric"><span>m_gap</span><strong id="m-gap">n/a</strong></div>
+          <div class="metric"><span>m_site</span><strong id="m-site">n/a</strong></div>
+          <div class="metric"><span>p10</span><strong id="p10">n/a</strong></div>
+          <div class="metric"><span>p50</span><strong id="p50">n/a</strong></div>
+          <div class="metric"><span>p90</span><strong id="p90">n/a</strong></div>
+          <div class="metric"><span>Confidence (0 to 100)</span><strong id="confidence">n/a</strong></div>
+        </div>
+      </div>
+      <p class="note" id="detail"></p>
+    </section>
+  </main>
+  <script>
+    const PLACES = {
+      Bacolod: {
+        municipality: "City of Bacolod",
+        province: "Negros Occidental",
+        lat: 10.6765,
+        lon: 122.9509,
+        landClasses: [
+          { label: "Residential", value: "residential" },
+          { label: "Commercial", value: "commercial" },
+          { label: "Agricultural", value: "agricultural" },
+          { label: "Industrial", value: "industrial" }
+        ],
+        barangays: [
+          { label: "Barangay 7", value: "Barangay 7" },
+          { label: "Barangay 12", value: "Barangay 12" },
+          { label: "Alangilan", value: "Alangilan" },
+          { label: "Mansilingan", value: "Mansilingan" }
+        ]
+      },
+      Manila: {
+        municipality: "City of Manila",
+        province: "Metro Manila",
+        lat: 14.5995,
+        lon: 120.9842,
+        landClasses: [
+          { label: "Residential", value: "residential" },
+          { label: "Commercial", value: "commercial" },
+          { label: "Industrial", value: "industrial" }
+        ],
+        barangays: [
+          { label: "Barangay 206 (Santa Cruz)", value: "Barangay 206" },
+          { label: "Barangay 287 (Binondo)", value: "Barangay 287" },
+          { label: "Barangay 658 (Intramuros)", value: "Barangay 658" },
+          { label: "Barangay 659 (Ermita)", value: "Barangay 659" },
+          { label: "Barangay 677 (Paco)", value: "Barangay 677" }
+        ]
+      }
+    };
+
+    const cityEl = document.getElementById("city");
+    const barangayEl = document.getElementById("barangay");
+    const form = document.getElementById("lot-form");
+    const button = document.getElementById("estimate");
+    const statusEl = document.getElementById("status");
+    const resultsEl = document.getElementById("results");
+
+    function peso(value) {
+      if (value === null || value === undefined) return "n/a";
+      return "PHP " + Number(value).toLocaleString("en-PH", { maximumFractionDigits: 2 });
+    }
+
+    function factor(value) {
+      if (value === null || value === undefined) return "n/a";
+      return Number(value).toFixed(4);
+    }
+
+    function fillBarangays() {
+      const place = PLACES[cityEl.value];
+      barangayEl.innerHTML = "";
+      for (const item of place.barangays) {
+        const option = document.createElement("option");
+        option.value = item.value;
+        option.textContent = item.label;
+        barangayEl.appendChild(option);
+      }
+      const classEl = document.getElementById("land-class");
+      classEl.innerHTML = "";
+      for (const item of place.landClasses) {
+        const option = document.createElement("option");
+        option.value = item.value;
+        option.textContent = item.label;
+        classEl.appendChild(option);
+      }
+    }
+
+    cityEl.addEventListener("change", fillBarangays);
+    fillBarangays();
+
+    form.addEventListener("submit", async (event) => {
+      event.preventDefault();
+      const place = PLACES[cityEl.value];
+      const area = Number(document.getElementById("area").value);
+      if (!area || area <= 0) {
+        statusEl.textContent = "Enter a lot area greater than 0 sqm.";
+        statusEl.className = "status error";
+        return;
+      }
+
+      button.disabled = true;
+      statusEl.className = "status";
+      statusEl.textContent = "Estimating the lot.";
+      const started = performance.now();
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), 15000);
+
+      try {
+        const response = await fetch("/v1/estimate", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            municipality: place.municipality,
+            barangay: barangayEl.value,
+            province: place.province,
+            land_class: document.getElementById("land-class").value,
+            lat: place.lat,
+            lon: place.lon,
+            area_sqm: area,
+            is_center: barangayEl.value === "Barangay 7" || barangayEl.value === "Barangay 658"
+          }),
+          signal: controller.signal
+        });
+        if (!response.ok) {
+          throw new Error("The estimate request failed.");
+        }
+        const data = await response.json();
+        const elapsed = ((performance.now() - started) / 1000).toFixed(2);
+        document.getElementById("floor").textContent = peso(data.bir_zonal_floor) + " / sqm";
+        document.getElementById("m-time").textContent = factor(data.multipliers.m_time);
+        document.getElementById("m-econ").textContent = factor(data.multipliers.m_econ);
+        document.getElementById("m-gap").textContent = factor(data.multipliers.m_gap);
+        document.getElementById("m-site").textContent = factor(data.multipliers.m_site);
+        document.getElementById("p10").textContent = peso(data.p10) + " / sqm";
+        document.getElementById("p50").textContent = peso(data.p50) + " / sqm";
+        document.getElementById("p90").textContent = peso(data.p90) + " / sqm";
+        document.getElementById("confidence").textContent = String(data.confidence_score);
+        document.getElementById("detail").textContent =
+          (data.bir_do_ref || "No Department Order") +
+          ". Match " + data.bir_match_tier +
+          ". " + peso(data.total_php) + " for " + area + " sqm at p50. " +
+          elapsed + " s.";
+        resultsEl.classList.add("visible");
+        statusEl.textContent = data.bir_zonal_floor
+          ? "Estimate ready in " + elapsed + " seconds."
+          : "No BIR match. The fallback price is shown.";
+      } catch (error) {
+        resultsEl.classList.remove("visible");
+        statusEl.className = "status error";
+        statusEl.textContent = error.name === "AbortError"
+          ? "The estimate took longer than 15 seconds. Try again."
+          : "The estimate did not return. Check the lot area and try again.";
+      } finally {
+        clearTimeout(timer);
+        button.disabled = false;
+      }
+    });
+  </script>
+</body>
+</html>

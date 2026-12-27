@@ -1,0 +1,7 @@
+services:
+  - type: web
+    name: ph-land-value-demo
+    runtime: docker
+    plan: free
+    healthCheckPath: /v1/health
+    dockerfilePath: ./Dockerfile

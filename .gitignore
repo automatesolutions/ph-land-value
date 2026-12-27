@@ -11,6 +11,7 @@ build/
 Microsoft/
 pip/
 data/bir_zonal.sqlite
+data/demo_bacolod_manila.sqlite
 data/bir_zonal.json
 data/bir_diff.json
 data/*.parquet

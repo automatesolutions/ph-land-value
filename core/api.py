@@ -3,12 +3,20 @@
 from __future__ import annotations
 
 import logging
+from contextlib import asynccontextmanager
+from pathlib import Path
 
 from fastapi import FastAPI, Query
-from fastapi.responses import JSONResponse
+from fastapi.responses import HTMLResponse, JSONResponse
 
 from core import __version__
-from core.bir_adapter import bir_index
+from core.bir_adapter import (
+    DEFAULT_JSON,
+    DEFAULT_SQLITE,
+    bir_index,
+    build_sqlite_from_csv,
+    use_bir_index,
+)
 from core.extensions import pro_available
 from core.pricing import LOCALITIES, estimate, load_macro
 from core.schemas import (
@@ -18,11 +26,47 @@ from core.schemas import (
     ZonalLookupResponse,
 )
 
+ROOT = Path(__file__).resolve().parent.parent
+DEMO_HTML = Path(__file__).with_name("demo.html")
+DEMO_CSV = ROOT / "data" / "demo_bacolod_manila.csv"
+DEMO_SQLITE = ROOT / "data" / "demo_bacolod_manila.sqlite"
+
+
+def load_demo_index() -> None:
+    """Load the frozen Bacolod and Manila sample when no production BIR index is present."""
+    if bir_index().available:
+        return
+    if DEFAULT_SQLITE.is_file() or DEFAULT_JSON.is_file():
+        return
+    if not DEMO_CSV.is_file():
+        return
+    stale = (not DEMO_SQLITE.is_file()) or DEMO_SQLITE.stat().st_mtime < DEMO_CSV.stat().st_mtime
+    if stale:
+        build_sqlite_from_csv(
+            DEMO_CSV,
+            DEMO_SQLITE,
+            {"source": str(DEMO_CSV), "license": "CC0-1.0 demo", "rdos": "77,29-34"},
+        )
+    use_bir_index(DEMO_SQLITE)
+
+
+@asynccontextmanager
+async def lifespan(_app: FastAPI):
+    load_demo_index()
+    yield
+
+
 app = FastAPI(
     title="ph-land-value",
     version=__version__,
     description="Deterministic Philippine land valuation from BIR zonal values and official macro indices.",
+    lifespan=lifespan,
 )
+
+
+@app.get("/", response_class=HTMLResponse)
+def demo_page() -> HTMLResponse:
+    return HTMLResponse(DEMO_HTML.read_text(encoding="utf-8"))
 
 
 @app.get("/v1/health", response_model=HealthResponse)
